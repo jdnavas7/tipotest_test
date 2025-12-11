@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test de Química</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; text-align: center; }
+        .header h1 { font-size: 26px; margin-bottom: 8px; }
+        .progress-bar { background: rgba(255,255,255,0.3); height: 6px; border-radius: 3px; margin-top: 15px; }
+        .progress-fill { background: white; height: 100%; width: 0%; transition: width 0.3s; }
+        .content { padding: 30px; }
+        .question-text { font-size: 17px; font-weight: 600; color: #333; margin-bottom: 18px; line-height: 1.5; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option { background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 10px; padding: 12px 18px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+        .option:hover { background: #e9ecef; transform: translateX(3px); }
+        .option input { width: 18px; height: 18px; cursor: pointer; }
+        .option.correct { background: #d4edda; border-color: #28a745; }
+        .option.incorrect { background: #f8d7da; border-color: #dc3545; }
+        .option.disabled { pointer-events: none; opacity: 0.7; }
+        .buttons { display: flex; gap: 12px; margin-top: 25px; }
+        .btn { flex: 1; padding: 12px 25px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-check { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-check:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-next { background: #28a745; color: white; }
+        .btn-next:hover { background: #218838; transform: translateY(-2px); }
+        .btn:disabled { background: #6c757d; cursor: not-allowed; transform: none; }
+        .feedback { margin-top: 18px; padding: 12px; border-radius: 10px; font-weight: 600; text-align: center; display: none; }
+        .feedback.show { display: block; }
+        .feedback.correct { background: #d4edda; color: #155724; }
+        .feedback.incorrect { background: #f8d7da; color: #721c24; }
+        .results { text-align: center; padding: 40px; }
+        .results h2 { font-size: 30px; color: #667eea; margin-bottom: 18px; }
+        .score { font-size: 44px; font-weight: bold; color: #764ba2; margin: 18px 0; }
+        .btn-restart { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 35px; border: none; border-radius: 10px; font-size: 17px; font-weight: 600; cursor: pointer; margin-top: 18px; }
+        .btn-restart:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Test de Química</h1>
+            <p id="question-counter"></p>
+            <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        </div>
+        <div class="content" id="quiz-content">
+            <div class="question-text" id="question"></div>
+            <div class="options" id="options"></div>
+            <div class="feedback" id="feedback"></div>
+            <div class="buttons">
+                <button class="btn btn-check" onclick="checkAnswer()">Comprobar Respuesta</button>
+                <button class="btn btn-next" id="next-btn" onclick="nextQuestion()" disabled>Siguiente</button>
+            </div>
+        </div>
+        <div class="results hidden" id="results">
+            <h2>¡Test Completado!</h2>
+            <div class="score" id="final-score"></div>
+            <p id="result-message"></p>
+            <button class="btn-restart" onclick="restartQuiz()">Reiniciar Test</button>
+        </div>
+    </div>
+    <script>
+const questions=[
+{q:"1. Conjunto compuesto de una válvula 3/2, una de estrangulación y un pequeño acumulador. Se le conoce como:",o:["Valvula de cierre automatico","temporizador","de maniobra","limitadora"],c:1},
+{q:"2. ¿En qué lugar va montado el filtro de retorno o descarga?",o:["en el filtro","en la tuberia de retorno","a y b son correctas","sobre el tanque"],c:1},
+{q:"3. ¿En qué se basa un esquema hidráulico?",o:["mapas","libros","dibujoss","simbologia"],c:3},
+{q:"4. Cumple la función de succionar el aceite y alimenta el sistema de tuberías hidráulico.",o:["bomba","acumulador","accionamiento","motor"],c:0},
+{q:"5. El conducto de retorno en el depósito se instalará de tal manera que...",o:["Proyecte hacia el interior del depósito, en sentido contrario a la aspiración y con unos 45°","Proyecte hacia las paredes, en el sentido de la aspiración y con unos 45°","Proyecte hacia las paredes, en sentido contrario a la aspiración y con unos 45°","Proyecte hacia las paredes, en el sentido contrario a la aspiración y a 90°"],c:0},
+{q:"6. ¿En qué lugar va montado el filtro de presión?",o:["Antes de la salida de la bomba","inmediatamente despues de la salida de la bomba","antes del retorno al deposito","a y b son correctas"],c:1},
+{q:"7. Las válvulas limitadoras de presión actuarán para...",o:["a. Limitar a un valor mínimo la presión del fluido en el circuito","b. Reducir la presencia de golpes de ariete en los actuadores","c.Evitar el riesgo de rotura de los actuadores en caso de superar la presión de ajuste","d.Todas las respuestas son ciertas"],c:3},
+{q:"8. La siguiente imagen representa un manómetro que es utilizado para...",o:["medir presion","medir presion y temperatura","medir presion y caudal","medir presion y posición por palanca"],c:0},
+{q:"9. Si en una conversación técnica sobre fluidos hidráulicos, se habla sobre la adherencia del fluido a las paredes metálicas de la instalación. Estamos refiriéndonos a su...",o:["untuosidad","indice de acidez","detergencia","estabilidad quimica"],c:0},
+{q:"10. El elemento que recibe energía mecánica de una fuente externa y la transforma en presión sobre un fluido, provocando su circulación por un circuito, se llama...",o:["a valvula hidraulica","b compresor neumatico","c bomba hidraulica","b y c"],c:2},
+{q:"11. Una parte fundamental de los actuadores es el elemento de separación del gas y el aceite, pero ¿Qué tipo de actuador no utiliza membrana?",o:["acumulador de membrana","acumulador de piston","acumulador de vejiga","acumulador de red"],c:1},
+{q:"12. El proceso de carga del acumulador se llevará a cabo...",o:["durante los ciclos de trabajo","en los tiempos muertos de los ciclos de trabajo","antes de empezar los ciclos de trabajo","como paso previo a la puesta en marcha de la instalacion"],c:1},
+{q:"13. El calor generado en una instalación hidráulica, puede evacuarse con ayuda de:",o:["a enfriadores","b acumuladores de vejiga","c deposito","a y c"],c:3},
+{q:"14. El tipo de regulación de compresor, que se utiliza generalmente en pequeñas instalaciones, se conoce por el nombre de...",o:["a. Regulación por bloqueo de la aspiración","b. Regulación del caudal de aspiración","c. Regulación por escape a la atmósfera","d. Regulación por apertura de aspiración"],c:3},
+{q:"15. El... dispone de un presostato y también de una válvula de seguridad.",o:["separador","filtro","acumulador","secador"],c:2},
+{q:"16. La causa más común de fallos o averías de las válvulas es...",o:["polvo ambiental","sobrecargas","aceite inadecuado","falta de calibracion"],c:2},
+{q:"17. Una unidad de mantenimiento del sistema neumático es una combinación de los elementos...",o:["Tuberías y dispositivos de medición","Acondicionador, motor y dispositivos de medición","Bomba y motor","Filtro, regulador y lubricador"],c:3},
+{q:"18. Parte principal de un cilindro:",o:["a. Émbolo y pistón","b. Junta y émbolo","c. Vástago y camisa","d. Émbolo y vástago"],c:3},
+{q:"19. La característica más importante para la selección de un aceite es...",o:["temperatura","viscosidad","impresion","densidad"],c:1},
+{q:"20. En una instalación neumática, los actuadores pueden detenerse en cualquier punto de la trayectoria sin vibraciones.",o:["VERDADERO","FALSO"],c:0},
+{q:"21. ¿Qué aparato en la distribución del aire comprimido actúa según el efecto venturi?",o:["SEPARADOR","COMPRESOR","ACUMULADOR","LUBRICADOR"],c:3},
+{q:"22. El siguiente símbolo representa:",o:["manometro","filtro de descarga","unidad de mantenimiento","acumulador de mantenimiento"],c:2},
+{q:"23. En los circuitos hidráulicos se puede invertir el sentido del movimiento de los actuadores instantáneamente.",o:["verdadero","falso"],c:0},
+{q:"24. Tipo de sensor que permite la repetición indefinida del ciclo de trabajo.",o:["final de carrera","actuador","valvula","pulsador"],c:0},
+{q:"25. Para que el avance del vástago se produzca al pulsar a la vez el pulsador y el pedal.",o:["a. Eliminar el final de carrera 152","b. Sustituir la válvula OR por un tipo AND","ustituir el cilindro por otro de simple efecto con retorno por muelle",". No se debe realizar ningún cambio"],c:1},
+{q:"26. Si reducimos el consumo de aire por fugas en tiempos no productivos, estamos realizando...",o:["una monotirzacion","control de presion","una sectorizacion","uso de sopladores"],c:2},
+{q:"27. El final de carrera es un tipo de:",o:["actuador","motor","valvula","sensor"],c:3},
+{q:"28. ¿Qué tipo de acumulador montarías si quieres amortiguar las vibraciones de la instalación?",o:["de piston","de membrana","de vejiga","cualquiera de los anteriores"],c:1},
+{q:"29. Para transmitir grandes fuerzas en pequeñas distancias, haremos uso de cilindros...",o:["tandem","de membrana","de fuelle","sin vastigo"],c:0},
+{q:"30. Tipo de mando neumático que permite la repetición indefinida del ciclo de trabajo.",o:["semiautomatico","directo","automatico","manual"],c:2},
+{q:"31. Si queremos obtener un aire a presiones elevadas, sera necesario disponer de un compresor",o:["de paletas","de embolo","de tornillo","centrifugo"],c:1},
+{q:"32. Entre las propiedades que debe tener un depósito de una instalación hidráulica se encuentran:",o:["fondo concavo","pintura inrterior de color oscuro","indicador de nivel","todas las anteriores"],c:3},
+{q:"33. La siguiente imagen hace referencia a...",o:["filtro de aspiracion","filtro de retorno","filtro de presion","una unidad de mantenimientoi"],c:1},
+{q:"34. El endurecimiento de una válvula puede ser debido a...",o:["Una colocación incorrecta","- El empleo de un aceite inadecuado","a introducción de agua en las válvulas","La presencia de suciedad en su interior"],c:3},
+{q:"35. ¿Qué otro nombre recibe la válvula limitadora de presión?",o:["- De retorno a tanque","Reductora de caudal","De alivio","Descompresora de fluido"],c:2},
+{q:"36. El válvulo de base T en los circuitos hidráulicos que permite el movimiento de los actuadores en ambos sentidos sin necesidad de pasar por punto neutro como en los distribuidores neumáticos:",o:["es real","no existe","es teorico","es virtual"],c:0},
+{q:"37. En los sistemas neumáticos de avance del vástago del panel de mando se realiza por pulsación de S1 y el retroceso por pulsación de S2. Si se desea que el avance del vástago se mantenga hasta que el final de carrera NC del cilindro A1 sea accionado y el retroceso comience con el accionamiento del final de carrera NC del cilindro A1, ¿qué tipo de configuración realiza esta función?",o:["Configuración en cascada","Configuración en paralelo","Configuración secuencial","Ninguna de las anteriores"],c:2},
+{q:"38. Entre las propiedades que debe tener un depósito de una instalación hidráulica se encuentran:",o:["Función anticorrosiva","Forma interior de color claro","Indicador de nivel","todas"],c:3},
+{q:"39. La siguiente imagen hace referencia a un...",o:["Cilindro de simple efecto","Cilindro de doble efecto","Cilindro telescópico","Cilindro hidráulico"],c:1},
+{q:"40. ¿Qué tipo de acumulador montarías si quieres amortiguar las vibraciones en una instalación?",o:["de piston","de membrana","vejiga","cualquiera de las anteriores"],c:1},
+{q:"41. Para transmitir grandes fuerzas en pequeñas distancias, haremos uso de cilindros...",o:["tandem","de membrana","de fuelle","sin vastigo"],c:0},
+{q:"42. ¿Qué sucedería si pulsamos la válvula V5?",o:["Se bloquearía el avance del vástago","e bloquearía el retorno del vástago","Se bloquearía el vástago en cualquier posición","Se cortaría la alimentación del fluido a toda la instalación"],c:3},
+{q:"43. El caudal en una instalación hidráulica, puede evaluarse con ayuda de:",o:["manomettro","caudalimetro","presostato","desplazador de volumen"],c:1},
+{q:"44. Al presionar el pulsador S1, se activa el relé K1 mediante:",o:["una señal electrica","una señal hidraulica","una señal neumatica","una señal mecanica"],c:0},
+{q:"45. ¿Qué se representa en el siguiente esquema?",o:["Un cilindro de doble efecto","Un cilindro de simple efecto","Un presostato","Un pulsador"],c:0},
+{q:"46. Si fuera necesario obtener un par de presiones elevadas, haríamos uso de:",o:["Un compresor de paletas","Un compresor de pistón","Un compresor de tornillo con tres tornillos helicoidales","Un compresor de pistón de doble efecto"],c:3},
+{q:"47. En el supuesto caso en que instalamos un laboratorio industrial, puede evaluarse con ayuda de:",o:["l caudal de válvulas","El consumo de aire","La velocidad de aplicación en el motor","La velocidad de aplicación"],c:1},
+{q:"48. La unidad de mantenimiento está compuesta por los siguientes elementos, elige la más correcta:",o:["Filtro, manómetro y lubricador","Filtro, manómetro y válvula de escape rápido","Filtro, regulador de presión y válvula de escape rápido","Regulador de presión, filtro y lubricador"],c:3},
+{q:"49. Durante el proceso de compresión, la refrigeración se llevará a cabo:",o:["- En la etapa de aspiración","- En la etapa intermedia de compresión","En la etapa final de compresión","- En las etapas previas de compresión"],c:1},
+{q:"50. ¿Qué tipo de tratamiento del aire comprimido, podemos observar en la imagen?",o:["- Secado por absorción","- Secado por enfriamiento","Secado por adsorción","- Unidad de mantenimiento"],c:2},
+{q:"51. Transforman la energía hidráulica en energía mecánica",o:["Calentadores","bombas","cilindros","valvulas"],c:2},
+{q:"52. ¿Qué quiere decir los números 4/3, 3/2?",o:["Vías, posiciones","Vías expresadas en fracciones","- Posiciones, vías","Número de entradas y salidas del motor"],c:0},
+{q:"53. ¿Qué esquema es el de la figura?",o:["Mando de un cilindro de doble efecto desde dos sitios diferentes","- Mando de una válvula desde dos sitios diferentes","- Mando de un cilindro de simple efecto desde dos sitios diferentes","Mando de un cilindro desde 4 sitios diferentes"],c:2},
+{q:"54. Las válvulas, las podemos agrupar en tres grandes grupos...",o:["Distribuidoras, reductoras de presión y fijadoras","- Compensadoras, reguladoras de presión y fijadoras","- Reguladoras de caudal, distribuidoras y reguladoras de presión","Reguladoras de presión, compensadoras y limitadoras"],c:2},
+{q:"55. Los aceites se clasifican en tipos de aceites...",o:["Sintéticos y minerales","nflamables y no inflamables","Naturales","- Minerales y no minerales"],c:0},
+{q:"56. Si observo en mi instalación un problema de pandeo en el cilindro, deberé...",o:["Instalar un cilindro de flejes","Instalar un vástago con chaflán","nstalar una válvula pilotada","Todas las respuestas son correctas"],c:3},
+{q:"57. El tipo de regulación de compresor, que se utiliza generalmente en pequeñas instalaciones, se conoce por el nombre de...",o:["Regulación por bloqueo de la aspiración","regulación por caudal de aspiración","Regulación por escape a la atmósfera","Regulación por apertura de aspiración"],c:0},
+{q:"58. El ........ dispone de un presostato y también de una válvula de seguridad.",o:["filtro de aspiracion","filtro de retorno","filtro de presion","una unidad de mantenimiento"],c:2},
+{q:"59. El endurecimiento de una válvula puede ser debido a...",o:["Una colocación incorrecta","El empleo de un aceite inadecuado","La introducción de agua en las válvulas","La presencia de suciedad en su interior"],c:3},
+{q:"60. ¿Qué otro nombre recibe la válvula limitadora de presión?",o:["De retorno a tanque","Reductora de caudal","De alivio","Descompresora de fluido"],c:2},
+{q:"61. El compresor de la imagen se denomina...",o:["De émbolo","e tornillo","Radial de paletas","-"],c:0},
+{q:"62. Si en una instalación neumática, estamos reduciendo el consumo de aire por fugas en tiempos no productivos, estaremos realizando...",o:["Una monitorización","- Un control de presión","- Una sectorización","- El uso de sopladoras"],c:2},
+{q:"63. El final de carrera es un tipo de:",o:["actuador","motor","valvula","sensor"],c:3},
+{q:"64. Podemos identificar que es una instalación neumática, ya que observamos la presencia de ...",o:["final de carrera","retornos al deposito","una bopmba","una unidad de mantenimiento"],c:0},
+{q:"65. ¿Qué válvula o válvulas deberíamos pulsar para suministrar presión a la instalación?",o:["v1 y v2","v5","v4","ninguna"],c:0},
+{q:"66. ¿Qué válvula o válvulas deberíamos pulsar para activar la instalación y hacer que el vástago salga del cilindro?",o:["v1 y v2","v5","v4","ninguna"],c:1},
+{q:"67. Con el uso de la válvula de estrangulación, conseguimos ...",o:["Controlar la velocidad de salida del vástago","Controlar la velocidad de retorno del vástago","Controlar tanto la salida como la entrada del vástago","Controlar el tiempo de llenado del acumulador"],c:2},
+{q:"68. El lugar de emplazamiento de la sala de compresores debe ser...",o:["En un lugar aislado y ventilado del recinto","En un lugar ventilado y con suficiente espacio para absorber posibles fallos o averías","En un lugar aislado y con suficiente espacio para absorber posibles fallos o averías",". En un lugar aislado y con ventilación"],c:1},
+{q:"69. Para eliminar el agua presente en un aire comprimido, haremos uso de...",o:["Un secador de adsorción","Un secador frigorífico","Un secador de adsorción","Los tres respuestas conjuntamente"],c:3},
+{q:"70. El compresor más habitual es denominado...",o:["De tornillo","de piston","radial de paletas","de paletas"],c:1},
+{q:"71. ¿Cuál de los siguientes sistemas de secado puede dar resultados más deficientes por fluctuaciones de producción?",o:["Secado frigorífico","Secado por adsorción","Secado por membrana","Secado con inteligencia"],c:0},
+{q:"72. El pedal es un tipo de:",o:["motor neumatico","valvula","sensor","actuador"],c:2},
+{q:"73. En una instalación neumática, los actuadores pueden detenerse sin vibraciones ni oscilaciones.",o:["v","F"],c:0},
+{q:"74. ¿Qué aparato en la distribución del aire comprimido actúa según el efecto Venturi?",o:["Compresor","filtro","separador de agua","lubricador"],c:3},
+{q:"75. El siguiente símbolo representa...",o:["Un filtro de mantenimiento","Un motor eléctrico","Una unidad de mantenimiento","Un acumulador con mantenimiento"],c:2},
+{q:"76. Si utilizamos gasoil para generar aire a presión, estaremos ante un compresor de tipo...",o:[". a Estacionario","b digital","c movil","a y c"],c:3},
+{q:"77. ¿Cuál de los siguientes no es un tipo de actuador?",o:["motores","filtros","cilindtos","lubricador","filtros y lubricador"],c:4},
+{q:"78. Tipo de mando neumático que permite la repetición indefinida del ciclo de trabajo.",o:["manuial","automatico","directo","semi"],c:1},
+{q:"79. Si queremos obtener un aire a presiones elevadas, será necesario disponer de un compresor...",o:["de paletas","de embolo","de tornillo","centrifugo"],c:1},
+{q:"80. Entre las propiedades que debe tener un depósito de una instalación hidráulica se encuentran:",o:["Fondo cóncavo","Pintura interior de color oscuro","Indicador de nivel","todass las anteriores"],c:3},
+{q:"81. Podemos identificar que es una instalación neumática, ya que observamos la presencia de...",o:["Final de carrera","Retornos al depósito","Una bomba","Una unidad de mantenimiento"],c:0},
+{q:"82. ¿Qué válvula o válvulas deberíamos pulsar para suministrar presión a la instalación?",o:["v1 y v2","v5","v4","ninguna"],c:0},
+{q:"83. ¿Qué válvula o válvulas deberíamos pulsar para activar la instalación y hacer que el vástago salga del cilindro?",o:["v1 y v2","v5","v4","ninguna"],c:1},
+{q:"84. Con el uso de la válvula de estrangulación, conseguimos...",o:["Controlar la velocidad de salida del vástago","Controlar la velocidad de retorno del vástag","Controlar tanto la salida como la entrada del vástago","Controlar el tiempo de llenado del acumulador"],c:2},
+{q:"85. Si la instalación está en funcionamiento y accionamos únicamente una vez la válvula V4, conseguiremos:",o:["Parar la instalación definitivamente","Parar la instalación de modo temporal","No influye en el proceso de la instalación si lo accionamos o no","d. Deberemos activar la válvula V5 para poder poner en marcha la instalación"],c:1},
+{q:"86. ¿Qué sucedería si pulsamos la válvula V5?",o:["a. Se bloquearía el avance del vástago","b. Se bloquearía el retorno del vástago","Se bloquearía el vástago en cualquier posición","d. Se cortaría la alimentación del fluido a toda la instalación"],c:1},
+{q:"87. ¿Qué aparato en la distribución del aire comprimido actúa según el efecto Venturi?",o:["Separador","Secador","Válvula reguladora de presión",". Lubricador"],c:3},
+{q:"88. Si utilizamos gasoil para generar aire a presión, estaremos ante un compresor de tipo...",o:["estacionario","digital","movil","estacionario y movil"],c:3},
+{q:"89. Tipo de mando neumático que permite la repetición indefinida del ciclo de trabajo.",o:["semi","directo","automatico","manual"],c:2},
+{q:"90. Si queremos obtener un aire a presiones elevadas, será necesario disponer de un compresor...",o:["de paletas","de embolo","de tornillo","centrifugo"],c:1},
+{q:"91. Entre las propiedades que debe tener un depósito de una instalación hidráulica se encuentran:",o:["Fondo cóncavo","Pintura interior de color oscuro","ndicador de nivel","Todas las anteriores"],c:3},
+{q:"92. Una elevada temperatura ambiental en una instalación hidráulica, puede originar...",o:["Un enfriamiento del aceite hidráulico","Un aumento en la resistencia de las bobinas de las electroválvulas",". Un aumento en la temperatura del aire a presión","ninguna"],c:1},
+{q:"93. La unidad de mantenimiento del sistema neumático es una combinación de los elementos:",o:["uberías y dispositivos de medición","Acondicionador, motor y dispositivos de medición","Bomba y motor","Filtro, regulador y lubricador"],c:3},
+{q:"94. Parte central interior de un cilindro:",o:["a. Émbolo y pistón",". Junta y émbolo","Vástago y camisa","d. Émbolo y vástago"],c:3},
+{q:"95. Si en un cilindro entra aire por sus dos entradas...",o:["El cilindro se quedará en la posición donde se encuentra sin moverse","b. El cilindro se moverá hacia la derecha",". El cilindro se moverá hacia la izquierda","El cilindro se desplazará a izquierda y derecha en un movimiento automático"],c:0},
+{q:"96. ¿Verdadero o falso? La utilización de instalaciones hidráulicas frente a las neumáticas es más ventajosa, porque la velocidad del aceite es más fácil regularla que el aire comprimido.",o:["v","f"],c:0},
+{q:"97. En un cilindro de doble efecto, a un mismo caudal:",o:["La salida o extensión del vástago es más lenta que la retracción o entrada de éste","a salida o extensión del vástago es más rápida que la retracción o entrada de éste","La extensión y retracción del vástago es a la misma velocidad","Ninguna de las anteriores"],c:0},
+{q:"98. Para controlar las vibraciones en una instalación, debemos instalar...",o:["Un filtro","Un intercambiador agua-aceite","n manómetro","Un acumulador"],c:3},
+{q:"99. ¿En qué lugar va montado el filtro de descarga?",o:["En el cilindro","en la tubería de retorno","cilindro y tuberia de retorno","sobre el tanque"],c:1},
+{q:"100. Los aceites se clasifican en tipos de aceites...",o:["sintetico y minerales","inflamables y no inflamables","naturales","minerales y no minerales"],c:0},
+{q:"101. El conducto de retorno en el depósito se instalará de tal manera que...",o:["Proyecte hacia el interior del depósito, en sentido contrario a la aspiración y con unos 45°","proyecte hacia las paredes, en el sentido de la aspiración y con unos 45°","Proyecte hacia las paredes, en sentido contrario a la aspiración y con unos 45°","Proyecte hacia las paredes, en el sentido contrario a la aspiración y a 90°"],c:0},
+{q:"102. ¿En qué lugar va montado el filtro de presión?",o:["Antes de la salida de la bomba","Inmediatamente después de la salida de la bomba","Antes del retorno al depósito","antes e inmediatamente despues"],c:1},
+{q:"103. Las válvulas limitadoras de presión, actuarán para...",o:["limitar a un valor mínimo la presión del fluido en el circuito","reducir la presencia de golpes de ariete en los actuadores","Evitar el riesgo de rotura de los actuadores en caso de superar la presión de ajuste","todas las respuestas anteriores"],c:3},
+{q:"104. La siguiente imagen representa un manómetro que es utilizado para...",o:["medir presion","medir caudal","medir actuacion por palanca","medir temperatura"],c:0},
+{q:"105. Si en una conversación técnica sobre fluidos hidráulicos, se habla sobre la adherencia del fluido a las paredes metálicas de la instalación. Estamos refiriéndonos a su.",o:["untosidad","indice de acidez","detergencia","estabilidad quimica"],c:0},
+{q:"106. El elemento que recibe energía mecánica de una fuente externa y la transforma en presión sobre un fluido, provocando su circulación por un circuito, se llama...",o:["valvula hidraulica","compresor neumatico","bomba hidraulica","compresor y bomba"],c:2},
+{q:"107. ¿Qué tipo de actuador no utiliza membrana?",o:["Acumulador de membrana","Acumulador de pistón","Acumulador de vejiga","Acumulador de red"],c:1},
+{q:"108. El proceso de carga del acumulador se llevará a cabo...",o:["Durante los ciclos de trabajo","En los tiempos muertos de los ciclos de trabajo","c. Antes de empezar los ciclos de trabajo","Como paso previo a la puesta en marcha de la instalación"],c:1},
+{q:"109. ¿Para qué o cuándo emplearías una válvula antirretorno?",o:["Controlar la fuerza del cilindro","Evitar que el cilindro regrese","Para permitir el paso del fluido en un solo sentido","Para regular la velocidad de avance o retroceso de un cilindro"],c:2},
+{q:"110. Las variables más importantes de un sistema hidráulico son:",o:["Viscosidad, lubricación y densidad","Presión, fuerza y distancia","Velocidad, temperatura y volumen","Presión y temperatura"],c:1},
+{q:"111. ¿Qué tipo de acumulador montarías si quieres amortiguar las vibraciones en una instalación?",o:["piston","membrana","vejiga","cualquiera de los 3"],c:1},
+{q:"112. Para transmitir grandes fuerzas en pequeñas distancias, haremos uso de cilindros...",o:["tandem","membrana","de fuelle","sin vastago"],c:0},
+{q:"113. La unidad de mantenimiento del sistema neumático es una combinación de los elementos:",o:["Tuberías y dispositivos de medición","Acondicionador, motor y dispositivos de medición","Bomba y motor","Filtro, regulador y lubricador"],c:3},
+{q:"114. Instrumento que permite medir la presión desarrollada dentro de un circuito hidráulico:",o:["termostato","cacuometro","presostato","manometro"],c:3},
+{q:"115. Elemento del circuito neumático que tiene la función de acondicionar el aire a presión:",o:["compresor","valvula limitadora con estrangulacion","valvula regulable","unidad de mantenimiento"],c:3},
+{q:"116. Si observo en mi instalación un problema de pandeo en el cilindro, deberé...",o:["Instalar un cilindro de flejes","instalar un vástago con chaflán","Instalar una válvula pilotada","todas son correctas"],c:3},
+{q:"117. El tipo de regulación de compresor, que se utiliza generalmente en pequeñas instalaciones, se conoce por el nombre de...",o:["Regulación por bloqueo de la aspiración","Regulación por caudal de aspiración","Regulación por escape a la atmósfera","Regulación por apertura de aspiración"],c:0},
+{q:"118. El acumulador dispone de un presostato y también de una válvula de seguridad.",o:["separador","filtro","acumulador","secador"],c:2},
+{q:"119. El endurecimiento de una válvula puede ser debido a...",o:["Una colocación incorrecta","l empleo de un aceite inadecuado","La introducción de agua en las válvulas","La presencia de suciedad en su interior"],c:3},
+{q:"120. ¿Qué otro nombre recibe la válvula limitadora de presión?",o:["de retorno a tanque","reductora de caudal","de alivio","descompresora de fluido"],c:2},
+{q:"121. ¿Qué tipo de acumulador montarías si quieres amortiguar las vibraciones en una instalación?",o:["de piston","de membrana","de vejiga","cualquiera de las tres"],c:1},
+{q:"122. ¿Qué esquema representa el mando de un cilindro de doble efecto desde dos sitios diferentes?",o:["Mando de un cilindro de doble efecto desde dos sitios diferentes","mando de una válvula desde dos sitios diferentes","Mando de un cilindro de simple efecto desde dos sitios diferentes","Mando de un cilindro desde 4 sitios diferentes"],c:0},
+{q:"123. ¿Qué válvula debemos pulsar para que el cilindro regrese a su posición inicial?",o:["v1","v2","v3","v4"],c:3},
+{q:"124. ¿Qué sucede si pulsamos la válvula V5?",o:["Se bloquea el sistema","se produce el retorno del cilindro","se acciona el cilindro en cualquier posicion","se produce el arranque de toda la instalacion"],c:0},
+{q:"125. ¿Qué válvula utilizamos para aumentar presión en la instalación?",o:["v1","v3","v5","v2"],c:2},
+{q:"126. ¿Qué válvula debemos pulsar para detener el desplazamiento del cilindro y que regrese a su posición inicial?",o:["v1","v2","v3","v4"],c:3},
+{q:"127. ¿Qué válvula debemos pulsar para que el cilindro ejecute el disparo en modo acumulación?",o:["v1","v3","v5","v2"],c:2},
+{q:"128. Con el uso de la válvula de estrangulación, conseguimos...",o:["Controlar la velocidad de salida del vástago","Controlar la velocidad de retorno del vástago","- Controlar tanto la salida como la entrada del vástago","Controlar el tiempo de llenado del acumulador"],c:1},
+{q:"129. Si la instalación está en funcionamiento y accionamos únicamente una vez la válvula V4, conseguiremos:",o:["Parar la instalación definitivamente","parar la instalacion de modo temporal","no invluye en el proceso de instalacion si la accionamos o no","deberemos activar la valvula v5 para poder en marcha la instalacion"],c:1},
+{q:"130. ¿Qué sucedería si pulsamos la válvula V5?",o:["Se bloquearía el avance del vástago","- Se bloquearía el retorno del vástago","Se bloquearía el vástago en cualquier posición","- Se cortaría la alimentación del fluido a toda la instalación"],c:1},
+{q:"131. Entre las propiedades que debe tener un depósito de una instalación hidráulica se encuentran:",o:["Fondo inclinado","Pintura interior de color claro","Indicador de nivel","Todas las anteriores"],c:3},
+{q:"132. La siguiente imagen hace referencia a un...",o:["cilindro de giro","cilindro magnetico","cilindro telescopico","cilindro de doble efecto"],c:3},
+{q:"133. Para controlar las vibraciones en una instalación, debemos instalar...",o:["un filtro","un intercambvio de agua y aceite","manometro","acumulador"],c:3},
+{q:"134. Los cilindros de giro, son considerados...",o:["Una modificación de los cilindros de simple efecto","Un tipo de cilindro tándem","Una modificación de los cilindros de doble efecto"],c:2},
+{q:"135. Podemos identificar que es una instalación neumática, ya que observamos la presencia de...",o:["Unidad de mantenimiento","Escape a la atmósfera","Un compresor","Todas las respuestas anteriores"],c:3},
+{q:"136. Para controlar las vibraciones en una instalación, debemos instalar...",o:["un acumulador","un amortiguador de aceite","un manometro"],c:0},
+{q:"137. Las unidades de diseño son autodidactas:",o:["Un tipo de cilindro de simple efecto","un tipo de unidad estándar","Un tipo de unidad de trabajo y diseño","Una modificación de cilindro de doble efecto"],c:2},
+{q:"138. ¿Qué válvula vamos a pulsar para suministrar presión a la instalación?",o:["VALVULA VS1","VALVULA VS2","VALVULA VS3","VALVULA VS4"],c:0}
+];
+let cur=0,score=0;
+function load(){
+const p=questions[cur];
+document.getElementById('question').textContent=p.q;
+document.getElementById('question-counter').textContent=`Pregunta ${cur+1} de ${questions.length}`;
+const html=p.o.map((opt,i)=>`<label class="option"><input type="radio" name="answer" value="${i}"><span>${opt}</span></label>`).join('');
+document.getElementById('options').innerHTML=html;
+document.getElementById('feedback').classList.remove('show','correct','incorrect');
+document.getElementById('next-btn').disabled=true;
+document.getElementById('progress').style.width=((cur+1)/questions.length*100)+'%';
+}
+function checkAnswer(){
+const sel=document.querySelector('input[name="answer"]:checked');
+if(!sel){alert('Por favor, selecciona una respuesta');return;}
+const ans=parseInt(sel.value);
+const cor=questions[cur].c;
+const opts=document.querySelectorAll('.option');
+opts.forEach(opt=>opt.classList.add('disabled'));
+if(ans===cor){
+score++;
+opts[ans].classList.add('correct');
+document.getElementById('feedback').textContent='¡Correcto! ✓';
+document.getElementById('feedback').classList.add('show','correct');
+}else{
+opts[ans].classList.add('incorrect');
+opts[cor].classList.add('correct');
+document.getElementById('feedback').textContent='Incorrecto. La respuesta correcta está marcada en verde.';
+document.getElementById('feedback').classList.add('show','incorrect');
+}
+document.getElementById('next-btn').disabled=false;
+}
+function nextQuestion(){
+cur++;
+if(cur<questions.length)load();
+else{
+document.getElementById('quiz-content').classList.add('hidden');
+document.getElementById('results').classList.remove('hidden');
+const perc=(score/questions.length*100).toFixed(1);
+document.getElementById('final-score').textContent=`${score} / ${questions.length}`;
+let msg='';
+if(perc>=90)msg='¡Excelente trabajo! 🌟';
+else if(perc>=70)msg='¡Muy bien! 👏';
+else if(perc>=50)msg='Bien, pero puedes mejorar 📚';
+else msg='Necesitas repasar más 📖';
+document.getElementById('result-message').textContent=`${perc}% - ${msg}`;
+}
+}
+function restartQuiz(){
+cur=0;score=0;
+document.getElementById('quiz-content').classList.remove('hidden');
+document.getElementById('results').classList.add('hidden');
+load();
+}
+load();
+</script>
+</body>
+</html>
